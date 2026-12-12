@@ -63,7 +63,15 @@ async function start(api) {
   S.api = api;
   try { S.ctx = await api.context(); S.store = S.ctx.stores[0]?.id; if (!S.store) throw new Error("Tài khoản chưa được gán siêu thị nào"); S.page = "home"; await load(true); }
   catch (e) { S.error = e.message; }
+  if (!S.ctx) return fatal(api, S.error);
   render();
+}
+function fatal(api, msg) {   // không lấy được thông tin tài khoản: nói rõ lý do, cho đăng nhập lại (không treo ở "Đang tải…")
+  $("#top").innerHTML = `<h1>Điều hành siêu thị</h1>`; $("#nav").innerHTML = ""; $("#banner").innerHTML = "";
+  $("#main").innerHTML = `<div class="card" style="max-width:520px;margin:24px auto"><h2>Không vào được</h2><p role="alert">${esc(msg || "Lỗi không rõ")}</p>
+    <p class="muted small">Nếu báo 401: phiên đăng nhập hết hạn hoặc không hợp lệ. Nếu báo “chưa được cấp quyền”: email này chưa có trong hệ thống Điều hành.</p>
+    <div class="actions" style="justify-content:flex-start"><button class="primary" id="relog">Đăng nhập lại</button></div></div>`;
+  $("#relog").onclick = () => { api.auth?.signOut?.(); location.reload(); };
 }
 async function load(first) {
   S.error = null;
