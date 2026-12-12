@@ -50,13 +50,12 @@ function landing() {
 }
 function loginScreen(live) {
   $("#top").innerHTML = `<h1>Điều hành siêu thị</h1>`; $("#nav").innerHTML = "";
-  $("#main").innerHTML = `<form class="card" id="lg" style="max-width:420px;margin:24px auto"><h2>Đăng nhập</h2><p class="muted small">Nhập email đã được cấp quyền. Hệ thống gửi email chứa link (hoặc mã). Bấm link trong email là đăng nhập, không cần gõ gì thêm.</p>
-    <label>Email<input type="email" name="email" required autocomplete="email"></label><label id="cw" hidden>Mã xác nhận<input type="text" name="code" inputmode="numeric" autocomplete="one-time-code"></label>
-    <div class="actions"><button class="primary" id="lgb">Gửi mã</button></div><p id="lgm" class="small" role="alert"></p></form>`;
-  const f = $("#lg"); let sent = false;
+  $("#main").innerHTML = `<form class="card" id="lg" style="max-width:420px;margin:24px auto"><h2>Đăng nhập</h2><p class="muted small">Nhập email đã được cấp quyền. Hệ thống gửi email chứa link đăng nhập. Bấm link trong email mới nhất là vào được, không cần gõ mã.</p>
+    <label>Email<input type="email" name="email" required autocomplete="email"></label>
+    <div class="actions"><button class="primary" id="lgb">Gửi link đăng nhập</button></div><p id="lgm" class="small" role="alert"></p></form>`;
+  const f = $("#lg"); 
   f.onsubmit = async (e) => { e.preventDefault(); const em = f.email.value.trim(); try {
-    if (!sent) { await live.auth.sendCode(em); sent = true; $("#cw").hidden = false; $("#lgb").textContent = "Đăng nhập"; $("#lgm").textContent = "Đã gửi email (nếu email có quyền). Bấm link trong email để đăng nhập, hoặc nhập mã nếu email có mã."; f.code.focus(); }
-    else { await live.auth.verify(em, f.code.value.trim()); start(live); }
+    await live.auth.sendCode(em); $("#lgb").textContent = "Gửi lại link"; $("#lgm").textContent = "Đã gửi email (nếu email có quyền). Mở email mới nhất và bấm link bên trong. Link chỉ dùng được một lần.";
   } catch (x) { $("#lgm").textContent = x.message; } };
 }
 async function start(api) {
