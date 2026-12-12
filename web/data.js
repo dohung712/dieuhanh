@@ -66,11 +66,18 @@ export function createSandbox(role = "manager") {
 export function createLive(cfg) {
   const S = { token: JSON.parse(localStorage.getItem("dh.session") || "null") };
   const base = cfg.url.replace(/\/$/, "");
+  // Bấm link trong email: Supabase chuyển về trang này kèm #access_token=... → nhận phiên rồi xóa khỏi thanh địa chỉ
+  if (location.hash.includes("access_token=")) {
+    const p = new URLSearchParams(location.hash.slice(1));
+    if (p.get("access_token")) { S.token = { access_token: p.get("access_token"), refresh_token: p.get("refresh_token"), expires_at: Number(p.get("expires_at")) || null }; localStorage.setItem("dh.session", JSON.stringify(S.token)); }
+    history.replaceState(null, "", location.pathname + location.search);
+  }
+  const home = () => location.origin + location.pathname;
   const h = (profile, w) => ({ apikey: cfg.anonKey, Authorization: `Bearer ${S.token?.access_token || cfg.anonKey}`, "Content-Type": "application/json", ...(w ? { "Content-Profile": "dh" } : { "Accept-Profile": "dh" }) });
   const get = async (path) => { const r = await fetch(`${base}/rest/v1/${path}`, { headers: h() }); if (!r.ok) throw new Error(`Không đọc được ${path.split("?")[0]} (${r.status})`); return r.json(); };
   const rpc = async (fn, body) => { const r = await fetch(`${base}/rest/v1/rpc/${fn}`, { method: "POST", headers: h(null, true), body: JSON.stringify(body) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new RuleError("server", j.message || `Lỗi ${r.status}`); return j; };
   const auth = {
-    sendCode: (email) => fetch(`${base}/auth/v1/otp`, { method: "POST", headers: { apikey: cfg.anonKey, "Content-Type": "application/json" }, body: JSON.stringify({ email, create_user: false }) }),
+    sendCode: (email) => fetch(`${base}/auth/v1/otp?redirect_to=${encodeURIComponent(home())}`, { method: "POST", headers: { apikey: cfg.anonKey, "Content-Type": "application/json" }, body: JSON.stringify({ email, create_user: false }) }),
     async verify(email, token) {
       const r = await fetch(`${base}/auth/v1/verify`, { method: "POST", headers: { apikey: cfg.anonKey, "Content-Type": "application/json" }, body: JSON.stringify({ type: "email", email, token }) });
       if (!r.ok) throw new Error("Mã không đúng hoặc đã hết hạn"); S.token = await r.json(); localStorage.setItem("dh.session", JSON.stringify(S.token)); return true;
