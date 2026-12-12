@@ -78,6 +78,11 @@ export function createLive(cfg) {
   const rpc = async (fn, body) => { const r = await fetch(`${base}/rest/v1/rpc/${fn}`, { method: "POST", headers: h(null, true), body: JSON.stringify(body) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new RuleError("server", j.message || `Lỗi ${r.status}`); return j; };
   const auth = {
     sendCode: (email) => fetch(`${base}/auth/v1/otp?redirect_to=${encodeURIComponent(home())}`, { method: "POST", headers: { apikey: cfg.anonKey, "Content-Type": "application/json" }, body: JSON.stringify({ email, create_user: false }) }),
+    async password(email, password) {   // đăng nhập bằng mật khẩu sẵn có của tài khoản (không gửi email, không bị giới hạn email)
+      const r = await fetch(`${base}/auth/v1/token?grant_type=password`, { method: "POST", headers: { apikey: cfg.anonKey, "Content-Type": "application/json" }, body: JSON.stringify({ email, password }) });
+      if (!r.ok) throw new Error(r.status === 400 ? "Email hoặc mật khẩu không đúng" : `Không đăng nhập được (${r.status})`);
+      S.token = await r.json(); localStorage.setItem("dh.session", JSON.stringify(S.token)); return true;
+    },
     async verify(email, token) {
       const r = await fetch(`${base}/auth/v1/verify`, { method: "POST", headers: { apikey: cfg.anonKey, "Content-Type": "application/json" }, body: JSON.stringify({ type: "email", email, token }) });
       if (!r.ok) throw new Error("Mã không đúng hoặc đã hết hạn"); S.token = await r.json(); localStorage.setItem("dh.session", JSON.stringify(S.token)); return true;

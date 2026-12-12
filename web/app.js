@@ -1,4 +1,4 @@
-﻿import { createSandbox, createLive } from "./data.js?v=3";
+import { createSandbox, createLive } from "./data.js?v=5";
 import { progress, dayWeights, requiredPerDay, rankContests } from "../core/forecast.js";
 import { rollup, freshness, dailyBrief, fmtNum, fmtMoney, fmtPct, fmtDate, fmtTime } from "../core/report.js";
 import { flags, LABEL, outcomeLabel, RuleError } from "../core/task.js";
@@ -34,7 +34,7 @@ async function run(fn, okMsg) {
 
 // ───────── Khởi động ─────────
 async function boot() {
-  let cfg = null; try { cfg = (await import("./config.js?v=3")).default; } catch { /* chưa cấu hình */ }
+  let cfg = null; try { cfg = (await import("./config.js?v=5")).default; } catch { /* chưa cấu hình */ }
   const q = new URLSearchParams(location.search);
   if (q.get("demo")) return start(createSandbox(q.get("demo") === "nv" ? "employee" : "manager"));
   if (cfg?.url && cfg?.anonKey) { const live = createLive(cfg); if (live.auth.signedIn()) return start(live); return loginScreen(live); }
@@ -50,13 +50,14 @@ function landing() {
 }
 function loginScreen(live) {
   $("#top").innerHTML = `<h1>Điều hành siêu thị</h1>`; $("#nav").innerHTML = "";
-  $("#main").innerHTML = `<form class="card" id="lg" style="max-width:420px;margin:24px auto"><h2>Đăng nhập</h2><p class="muted small">Nhập email đã được cấp quyền. Hệ thống gửi email chứa link đăng nhập. Bấm link trong email mới nhất là vào được, không cần gõ mã.</p>
-    <label>Email<input type="email" name="email" required autocomplete="email"></label>
-    <div class="actions"><button class="primary" id="lgb">Gửi link đăng nhập</button></div><p id="lgm" class="small" role="alert"></p></form>`;
+  $("#main").innerHTML = `<form class="card" id="lg" style="max-width:420px;margin:24px auto"><h2>Đăng nhập</h2><p class="muted small">Nhập email đã được cấp quyền. Đăng nhập bằng mật khẩu của tài khoản. Nếu quên, dùng link gửi qua email (hệ thống chỉ cho gửi rất ít email mỗi giờ).</p>
+    <label>Email<input type="email" name="email" required autocomplete="email"></label><label>Mật khẩu<input type="password" name="pw" autocomplete="current-password"></label>
+    <div class="actions"><button class="primary" id="lgb">Đăng nhập</button><button type="button" id="lgl">Gửi link qua email</button></div><p id="lgm" class="small" role="alert"></p></form>`;
   const f = $("#lg"); 
   f.onsubmit = async (e) => { e.preventDefault(); const em = f.email.value.trim(); try {
-    await live.auth.sendCode(em); $("#lgb").textContent = "Gửi lại link"; $("#lgm").textContent = "Đã gửi email (nếu email có quyền). Mở email mới nhất và bấm link bên trong. Link chỉ dùng được một lần.";
+    if (!f.pw.value) { $("#lgm").textContent = "Nhập mật khẩu, hoặc bấm “Gửi link qua email”."; return; } $("#lgm").textContent = "Đang đăng nhập…"; await live.auth.password(em, f.pw.value); f.pw.value = ""; start(live);
   } catch (x) { $("#lgm").textContent = x.message; } };
+  $("#lgl").onclick = async () => { const em = f.email.value.trim(); if (!em) { $("#lgm").textContent = "Nhập email trước."; return; } try { const r = await live.auth.sendCode(em); $("#lgm").textContent = r.status === 429 ? "Hệ thống đang giới hạn số email gửi mỗi giờ. Hãy đăng nhập bằng mật khẩu hoặc thử lại sau khoảng 1 giờ." : "Đã gửi email (nếu email có quyền). Bấm link trong email mới nhất."; } catch (x) { $("#lgm").textContent = x.message; } };
 }
 async function start(api) {
   S.api = api;
