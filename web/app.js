@@ -1,4 +1,4 @@
-import { createSandbox, createLive } from "./data.js";
+﻿import { createSandbox, createLive } from "./data.js?v=3";
 import { progress, dayWeights, requiredPerDay, rankContests } from "../core/forecast.js";
 import { rollup, freshness, dailyBrief, fmtNum, fmtMoney, fmtPct, fmtDate, fmtTime } from "../core/report.js";
 import { flags, LABEL, outcomeLabel, RuleError } from "../core/task.js";
@@ -34,7 +34,7 @@ async function run(fn, okMsg) {
 
 // ───────── Khởi động ─────────
 async function boot() {
-  let cfg = null; try { cfg = (await import("./config.js")).default; } catch { /* chưa cấu hình */ }
+  let cfg = null; try { cfg = (await import("./config.js?v=3")).default; } catch { /* chưa cấu hình */ }
   const q = new URLSearchParams(location.search);
   if (q.get("demo")) return start(createSandbox(q.get("demo") === "nv" ? "employee" : "manager"));
   if (cfg?.url && cfg?.anonKey) { const live = createLive(cfg); if (live.auth.signedIn()) return start(live); return loginScreen(live); }
